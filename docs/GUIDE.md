@@ -25,8 +25,8 @@ build\msvc-debug\cli\letterwerk.exe version
 
 Presets: `gcc-debug`, `gcc-release`, `clang-debug`, `clang-release`, `asan`, `tsan`, `tidy` (Linux);
 `gcc-debug-32`, `gcc-release-32` (32-bit x86 Linux, without the GUI: `g++ -m32`, needs `g++-multilib` and glibc 2.34 or
-later); `msvc-debug`, `msvc-release`, `msvc-asan` (Windows). Every build is warning-free (`-Werror`, `/WX`),
-except `tidy` with a new clang-tidy: the code was written against version 10, and version 21 reports more.
+later); `msvc-debug`, `msvc-release`, `msvc-asan` (Windows). Every build is warning-free (`-Werror`, `/WX`).
+`tidy` is clean with clang-tidy 21.
 
 The GUI is built where GLFW's system headers are found (`-DLETTER_BUILD_GUI=AUTO`, the default; `ON` makes their
 absence an error, `OFF` skips the GUI). Inside another project the default is `OFF`. On Windows nothing more is needed.

@@ -54,7 +54,7 @@ application, not a real-time library:
   `.clang-format` is taktwerk's. MISRA C++:2023 style as in taktwerk: a deviation gets a
   `// Deviation (MISRA C++:2023 Rule X.Y.Z): reason` comment.
 - All builds are warning-free (`-Werror`, `/WX`; in `tidy`, `.clang-tidy` makes every warning an error).
-  `tidy` is clean with clang-tidy 10 only: newer versions report more.
+  `tidy` is clean with clang-tidy 21 (Ubuntu 26.04).
 - Test pictures are made by the tests themselves (in memory) or are small files made for this project.
   Never commit a picture, font or text you do not own.
 

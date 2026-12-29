@@ -4,6 +4,7 @@
 #ifndef LETTER_IMAGE_COLOR_HPP
 #define LETTER_IMAGE_COLOR_HPP
 
+#include <algorithm>
 #include <cstdint>
 
 namespace letter {
@@ -51,14 +52,8 @@ inline constexpr double kLumaBlue{0.0722};
 /// @return the Rec. 709 luma of channel values in [0, 255]: (0.2126 r + 0.7152 g + 0.0722 b) / 255, computed
 ///         in double and clamped to [0, 1] (so that white is exactly 1 despite rounding).
 [[nodiscard]] constexpr float luma(const double r, const double g, const double b) noexcept {
-    double value{((kLumaRed * r) + (kLumaGreen * g) + (kLumaBlue * b)) / 255.0};
-    if (value < 0.0) {
-        value = 0.0;
-    }
-    if (value > 1.0) {
-        value = 1.0;
-    }
-    return static_cast<float>(value);
+    const double value{((kLumaRed * r) + (kLumaGreen * g) + (kLumaBlue * b)) / 255.0};
+    return static_cast<float>(std::min(std::max(value, 0.0), 1.0));
 }
 
 /// @return luma() of @p color: 0 for black, 1 for white.

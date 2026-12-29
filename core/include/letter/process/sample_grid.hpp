@@ -58,7 +58,7 @@ public:
 private:
     std::uint32_t width_{0U};
     std::uint32_t height_{0U};
-    std::vector<Sample> samples_{};
+    std::vector<Sample> samples_;
 };
 
 }  // namespace letter

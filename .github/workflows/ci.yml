@@ -18,8 +18,8 @@ jobs:
   linux:
     name: Linux ${{ matrix.preset }}
     runs-on: ubuntu-24.04
-    # Not required yet: the tidy preset is checked with clang-tidy 10, and the runner's clang-tidy has
-    # more checks. The other presets fail the workflow as usual.
+    # Not required yet: the tidy preset is clean with clang-tidy 21, but this runner has version 18, which has not
+    # run it. The other presets fail the workflow as usual.
     continue-on-error: ${{ matrix.preset == 'tidy' }}
     strategy:
       fail-fast: false

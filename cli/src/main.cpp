@@ -104,15 +104,14 @@ void prepare_console() noexcept {
 }  // namespace
 
 int main(const int argc, const char* const* const argv) {
-    int count{argc};
-    const char* const* values{argv};
 #if defined(_WIN32)
     prepare_console();
     const Utf8Arguments utf8{};
-    if (!utf8.empty()) {
-        count = utf8.count();
-        values = utf8.values();
-    }
+    const int count{utf8.empty() ? argc : utf8.count()};
+    const char* const* const values{utf8.empty() ? argv : utf8.values()};
+#else
+    const int count{argc};
+    const char* const* const values{argv};
 #endif
     takt::CommandLine<letter::cli::kCommandCount> cli{};
     const takt::CommandOutput out{&write_stdout};

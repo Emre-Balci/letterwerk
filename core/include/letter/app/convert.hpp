@@ -63,7 +63,7 @@ struct ConvertOptions final {
     std::uint32_t rows{0U};                 ///< 0: fit_rows() from the picture and cell_aspect; else the rows
     float cell_aspect{kDefaultCellAspect};  ///< width / height of a character cell, within [0.1, 10]
     Mode mode{Mode::kRamp};
-    Ramp ramp{};                            ///< glyphs of kRamp and kEdges
+    Ramp ramp;                            ///< glyphs of kRamp and kEdges
     Dither dither{Dither::kNone};
     Adjustments adjustments{};
     float edge_threshold{0.25F};            ///< kEdges: the gradient magnitude of an edge, within (0, 1.5]

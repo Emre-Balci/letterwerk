@@ -50,7 +50,7 @@ struct ImageOptions final {
     bool animate{false};
     std::uint32_t loops{1U};
     bool has_output{false};
-    takt::StaticString<kMaxPathBytes> output{};
+    takt::StaticString<kMaxPathBytes> output;
 };
 
 [[nodiscard]] constexpr bool is_flag_option(const std::string_view name) noexcept {

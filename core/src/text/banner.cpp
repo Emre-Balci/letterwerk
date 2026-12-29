@@ -1,6 +1,7 @@
 // The built-in 5 × 7 font of text banners, and render_banner() as letter/text/banner.hpp specifies.
 #include "letter/text/banner.hpp"
 
+#include <algorithm>
 #include <cstddef>
 #include <cstdint>
 #include <string>
@@ -323,9 +324,7 @@ takt::Status render_banner(const std::string_view text, const BannerOptions& opt
         const std::uint64_t letters{line.size()};
         const std::uint64_t width{letters == 0U ? 0U
                                                 : (letters * kFontWidth) + ((letters - 1U) * options.spacing)};
-        if (width > widest) {
-            widest = width;
-        }
+        widest = std::max(widest, width);
     }
     const std::uint32_t rows_per_line{options.compact ? kCompactRows : kFontHeight};
     const std::uint64_t line_count{lines.size()};

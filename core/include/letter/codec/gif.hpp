@@ -24,7 +24,7 @@ inline constexpr std::uint64_t kMaxAnimationPixels{std::uint64_t{1U} << 26U};
 /// One frame of an animation: the whole picture as it is shown (stb_image composes each frame over the previous
 /// ones as the GIF's disposal methods say), and how long it is shown.
 struct AnimationFrame final {
-    Image image{};
+    Image image;
     std::uint32_t delay_ms{0U};  ///< as the file says; 0 when it says nothing (the player picks a delay)
 };
 

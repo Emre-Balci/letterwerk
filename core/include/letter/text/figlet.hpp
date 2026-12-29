@@ -29,7 +29,7 @@ inline constexpr std::size_t kMaxFigletFileBytes{std::size_t{4U} << 20U};
 /// space); all rows of a glyph have the same length after loading (shorter ones are padded with spaces on the right).
 struct FigletGlyph final {
     char32_t code_point{0U};
-    std::vector<std::u32string> rows{};
+    std::vector<std::u32string> rows;
 };
 
 /// A loaded FIGlet font.
@@ -81,7 +81,7 @@ public:
 
 private:
     std::uint32_t height_{0U};
-    std::vector<FigletGlyph> glyphs_{};
+    std::vector<FigletGlyph> glyphs_;
 };
 
 /// Draws @p text (UTF-8) with @p font into @p canvas, at full width: the glyphs of a line side by side with no gap

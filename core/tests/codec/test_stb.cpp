@@ -79,8 +79,8 @@ constexpr std::array<letter::Rgba, 6U> kColors{
 
 /// An 8 × 8 RGB picture, all (200, 100, 50).
 [[nodiscard]] std::vector<std::uint8_t> make_rgb_picture() noexcept {
-    std::vector<std::uint8_t> rgb(8U * 8U * 3U);
-    for (std::size_t pixel{0U}; pixel < (8U * 8U); ++pixel) {
+    std::vector<std::uint8_t> rgb(std::size_t{8U} * 8U * 3U);
+    for (std::size_t pixel{0U}; pixel < (std::size_t{8U} * 8U); ++pixel) {
         rgb[pixel * 3U] = 200U;
         rgb[(pixel * 3U) + 1U] = 100U;
         rgb[(pixel * 3U) + 2U] = 50U;

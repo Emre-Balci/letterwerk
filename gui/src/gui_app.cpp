@@ -207,7 +207,13 @@ void GuiApp::draw_banner_source() noexcept {
     ImGui::SameLine();
     const bool figlet{ImGui::RadioButton("FIGlet font", banner_font_ == BannerFont::kFiglet)};
     if (built_in || compact || figlet) {
-        banner_font_ = built_in ? BannerFont::kBuiltIn : (compact ? BannerFont::kCompact : BannerFont::kFiglet);
+        if (built_in) {
+            banner_font_ = BannerFont::kBuiltIn;
+        } else if (compact) {
+            banner_font_ = BannerFont::kCompact;
+        } else {
+            banner_font_ = BannerFont::kFiglet;
+        }
         dirty_ = true;
     }
     if (banner_font_ != BannerFont::kFiglet) {

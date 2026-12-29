@@ -64,7 +64,7 @@ public:
 private:
     std::uint32_t width_{0U};
     std::uint32_t height_{0U};
-    std::vector<Rgba> pixels_{};
+    std::vector<Rgba> pixels_;
 };
 
 /// @return true if both pictures have the same size and the same pixels.

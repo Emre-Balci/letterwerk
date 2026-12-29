@@ -69,7 +69,7 @@ public:
 private:
     std::uint32_t columns_{0U};
     std::uint32_t rows_{0U};
-    std::vector<Cell> cells_{};
+    std::vector<Cell> cells_;
 };
 
 /// Appends the glyphs of row @p row to @p text as UTF-8, without colours and without a line end. A glyph that is

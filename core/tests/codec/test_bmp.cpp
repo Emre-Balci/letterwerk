@@ -59,8 +59,8 @@ struct BmpFile final {
     std::uint32_t compression{kCompressionRgb};
     std::uint32_t colours_used{0U};
     std::array<std::uint32_t, 4U> masks{};
-    std::vector<std::uint8_t> palette{};
-    std::vector<std::uint8_t> pixels{};
+    std::vector<std::uint8_t> palette;
+    std::vector<std::uint8_t> pixels;
 };
 
 [[nodiscard]] std::vector<std::uint8_t> make_bmp(const BmpFile& file) noexcept {

@@ -86,61 +86,80 @@ void quantize_bayer(const SampleGrid& grid, const std::int64_t last,
     }
 }
 
+/// The error that the rows still to come receive: the current row, the one below it and the one below that.
+struct ErrorRows final {
+    std::vector<double> current;
+    std::vector<double> below;
+    std::vector<double> below_two;
+};
+
+/// Atkinson: an eighth of @p error to each of six neighbours; the rest is dropped.
+void spread_atkinson(ErrorRows& rows, const std::size_t x, const std::size_t rows_below, const double error) noexcept {
+    const std::size_t width{rows.current.size()};
+    if ((x + 1U) < width) {
+        rows.current[x + 1U] += error / 8.0;
+    }
+    if ((x + 2U) < width) {
+        rows.current[x + 2U] += error / 8.0;
+    }
+    if (rows_below >= 1U) {
+        if (x > 0U) {
+            rows.below[x - 1U] += error / 8.0;
+        }
+        rows.below[x] += error / 8.0;
+        if ((x + 1U) < width) {
+            rows.below[x + 1U] += error / 8.0;
+        }
+    }
+    if (rows_below >= 2U) {
+        rows.below_two[x] += error / 8.0;
+    }
+}
+
+/// Floyd-Steinberg: 7, 3, 5 and 1 sixteenths of @p error to four neighbours.
+void spread_floyd_steinberg(ErrorRows& rows, const std::size_t x, const std::size_t rows_below,
+                            const double error) noexcept {
+    const std::size_t width{rows.current.size()};
+    if ((x + 1U) < width) {
+        rows.current[x + 1U] += (error * 7.0) / 16.0;
+    }
+    if (rows_below >= 1U) {
+        if (x > 0U) {
+            rows.below[x - 1U] += (error * 3.0) / 16.0;
+        }
+        rows.below[x] += (error * 5.0) / 16.0;
+        if ((x + 1U) < width) {
+            rows.below[x + 1U] += error / 16.0;
+        }
+    }
+}
+
 void quantize_error_diffusion(const SampleGrid& grid, const std::int64_t last, const Dither dither,
                               std::vector<std::uint8_t>& levels) noexcept {
     const bool atkinson{dither == Dither::kAtkinson};
     const std::size_t width{grid.width()};
     const std::size_t height{grid.height()};
     levels.resize(width * height);
-    std::vector<double> current(width, 0.0);
-    std::vector<double> below(width, 0.0);
-    std::vector<double> below_two(width, 0.0);
+    ErrorRows rows{std::vector<double>(width, 0.0), std::vector<double>(width, 0.0), std::vector<double>(width, 0.0)};
     for (std::size_t y{0U}; y < height; ++y) {
+        const std::size_t rows_below{height - y - 1U};
         for (std::size_t x{0U}; x < width; ++x) {
             const std::size_t index{(y * width) + x};
             const Sample& sample{grid.at(static_cast<std::uint32_t>(x), static_cast<std::uint32_t>(y))};
-            const double value{luminance_of(sample) + current[x]};
+            const double value{luminance_of(sample) + rows.current[x]};
             const std::int64_t level{nearest_level(value, last)};
             levels[index] = static_cast<std::uint8_t>(level);
             const double error{value - (static_cast<double>(level) / static_cast<double>(last))};
             if (atkinson) {
-                if ((x + 1U) < width) {
-                    current[x + 1U] += error / 8.0;
-                }
-                if ((x + 2U) < width) {
-                    current[x + 2U] += error / 8.0;
-                }
-                if ((y + 1U) < height) {
-                    if (x > 0U) {
-                        below[x - 1U] += error / 8.0;
-                    }
-                    below[x] += error / 8.0;
-                    if ((x + 1U) < width) {
-                        below[x + 1U] += error / 8.0;
-                    }
-                }
-                if ((y + 2U) < height) {
-                    below_two[x] += error / 8.0;
-                }
+                spread_atkinson(rows, x, rows_below, error);
             } else {
-                if ((x + 1U) < width) {
-                    current[x + 1U] += (error * 7.0) / 16.0;
-                }
-                if ((y + 1U) < height) {
-                    if (x > 0U) {
-                        below[x - 1U] += (error * 3.0) / 16.0;
-                    }
-                    below[x] += (error * 5.0) / 16.0;
-                    if ((x + 1U) < width) {
-                        below[x + 1U] += error / 16.0;
-                    }
-                }
+                spread_floyd_steinberg(rows, x, rows_below, error);
             }
         }
-        if ((y + 1U) < height) {
-            current = std::move(below);
-            below = std::move(below_two);
-            below_two.assign(width, 0.0);
+        if (rows_below >= 1U) {
+            rows.current = std::move(rows.below);
+            rows.below = std::move(rows.below_two);
+            rows.below_two.assign(width, 0.0);
         }
     }
 }

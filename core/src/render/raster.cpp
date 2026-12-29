@@ -23,13 +23,13 @@ namespace {
     if (((x % 3U) < 2U) && ((y % 3U) < 2U)) {
         const std::uint32_t dot_column{x / 3U};
         const std::uint32_t dot_row{y / 3U};
-        std::uint32_t bit{0U};
+        std::uint32_t dot_index{0U};
         if (dot_row < 3U) {
-            bit = (dot_column * 3U) + dot_row;
+            dot_index = (dot_column * 3U) + dot_row;
         } else {
-            bit = 6U + dot_column;
+            dot_index = 6U + dot_column;
         }
-        on = bit_is_set(dots, bit);
+        on = bit_is_set(dots, dot_index);
     }
     return on;
 }
@@ -70,6 +70,35 @@ namespace {
     return Rgba{color.r, color.g, color.b, 255U};
 }
 
+/// Fills the square of @p scale x @p scale pixels at (@p left, @p top).
+void fill_square(Image& image, const std::uint32_t left, const std::uint32_t top, const std::uint32_t scale,
+                 const Rgba color) noexcept {
+    for (std::uint32_t dy{0U}; dy < scale; ++dy) {
+        for (std::uint32_t dx{0U}; dx < scale; ++dx) {
+            image.set_pixel(left + dx, top + dy, color);
+        }
+    }
+}
+
+/// Draws @p cell with its top left corner at the pixel (@p left, @p top).
+void draw_cell(Image& image, const Cell& cell, const RasterOptions& options, const std::uint32_t left,
+               const std::uint32_t top) noexcept {
+    Rgba foreground{opaque(options.ink)};
+    Rgba background{opaque(options.background)};
+    if (options.color) {
+        foreground = opaque(cell.foreground);
+        if (cell.has_background) {
+            background = opaque(cell.background);
+        }
+    }
+    for (std::uint32_t y{0U}; y < kRasterCellHeight; ++y) {
+        for (std::uint32_t x{0U}; x < kRasterCellWidth; ++x) {
+            const Rgba color{glyph_pixel_is_on(cell.glyph, x, y) ? foreground : background};
+            fill_square(image, left + (x * options.scale), top + (y * options.scale), options.scale, color);
+        }
+    }
+}
+
 }  // namespace
 
 takt::Status rasterize(const Canvas& canvas, const RasterOptions& options, Image& image) noexcept {
@@ -94,29 +123,7 @@ takt::Status rasterize(const Canvas& canvas, const RasterOptions& options, Image
 
     for (std::uint32_t row{0U}; row < canvas.rows(); ++row) {
         for (std::uint32_t column{0U}; column < canvas.columns(); ++column) {
-            const Cell& cell{canvas.at(column, row)};
-            Rgba foreground{opaque(options.ink)};
-            Rgba background{opaque(options.background)};
-            if (options.color) {
-                foreground = opaque(cell.foreground);
-                if (cell.has_background) {
-                    background = opaque(cell.background);
-                }
-            }
-            const std::uint32_t left{column * cell_width};
-            const std::uint32_t top{row * cell_height};
-            for (std::uint32_t y{0U}; y < kRasterCellHeight; ++y) {
-                for (std::uint32_t x{0U}; x < kRasterCellWidth; ++x) {
-                    const Rgba color{glyph_pixel_is_on(cell.glyph, x, y) ? foreground : background};
-                    const std::uint32_t pixel_left{left + (x * options.scale)};
-                    const std::uint32_t pixel_top{top + (y * options.scale)};
-                    for (std::uint32_t dy{0U}; dy < options.scale; ++dy) {
-                        for (std::uint32_t dx{0U}; dx < options.scale; ++dx) {
-                            image.set_pixel(pixel_left + dx, pixel_top + dy, color);
-                        }
-                    }
-                }
-            }
+            draw_cell(image, canvas.at(column, row), options, column * cell_width, row * cell_height);
         }
     }
     return takt::Status::kOk;

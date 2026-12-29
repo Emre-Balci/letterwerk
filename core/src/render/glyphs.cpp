@@ -68,6 +68,71 @@ constexpr double kSobelDivisor{4.0};
     return (dy < 3U) ? (1U << ((3U * dx) + dy)) : (1U << (6U + dx));
 }
 
+/// The blocks mode in two colours: each half of the cell shows the colour of its sample, if that is visible.
+void set_colored_block(Cell& cell, const Sample& upper, const Sample& lower) noexcept {
+    const bool upper_visible{is_visible(upper)};
+    const bool lower_visible{is_visible(lower)};
+    if (upper_visible && lower_visible) {
+        cell.glyph = kGlyphUpperHalf;
+        cell.foreground = upper.color;
+        cell.background = lower.color;
+        cell.has_background = true;
+    } else if (upper_visible) {
+        cell.glyph = kGlyphUpperHalf;
+        cell.foreground = upper.color;
+    } else if (lower_visible) {
+        cell.glyph = kGlyphLowerHalf;
+        cell.foreground = lower.color;
+    }
+}
+
+/// The blocks mode with one colour per cell: each half is on or off, and two that are on share their mean colour.
+void set_plain_block(Cell& cell, const Sample& upper, const bool upper_on, const Sample& lower,
+                     const bool lower_on) noexcept {
+    if (upper_on && lower_on) {
+        cell.glyph = kGlyphFullBlock;
+        cell.foreground = Rgb{mean_channel(static_cast<std::uint32_t>(upper.color.r) + lower.color.r, 2U),
+                              mean_channel(static_cast<std::uint32_t>(upper.color.g) + lower.color.g, 2U),
+                              mean_channel(static_cast<std::uint32_t>(upper.color.b) + lower.color.b, 2U)};
+    } else if (upper_on) {
+        cell.glyph = kGlyphUpperHalf;
+        cell.foreground = upper.color;
+    } else if (lower_on) {
+        cell.glyph = kGlyphLowerHalf;
+        cell.foreground = lower.color;
+    }
+}
+
+/// The braille mode: the 2 x 4 samples from (@p left, @p top) become the dots of @p cell, in their mean colour.
+void set_braille(Cell& cell, const SampleGrid& grid, const std::vector<std::uint8_t>& levels, const std::uint32_t left,
+                 const std::uint32_t top) noexcept {
+    std::uint32_t bits{0U};
+    std::uint32_t red_sum{0U};
+    std::uint32_t green_sum{0U};
+    std::uint32_t blue_sum{0U};
+    std::uint32_t count{0U};
+    for (std::uint32_t dy{0U}; dy < 4U; ++dy) {
+        for (std::uint32_t dx{0U}; dx < 2U; ++dx) {
+            const std::uint32_t sample_x{left + dx};
+            const std::uint32_t sample_y{top + dy};
+            const Sample& sample{grid.at(sample_x, sample_y)};
+            const std::size_t index{(static_cast<std::size_t>(sample_y) * grid.width()) + sample_x};
+            if (is_visible(sample) && (levels[index] == 1U)) {
+                bits |= braille_dot_bit(dx, dy);
+                red_sum += static_cast<std::uint32_t>(sample.color.r);
+                green_sum += static_cast<std::uint32_t>(sample.color.g);
+                blue_sum += static_cast<std::uint32_t>(sample.color.b);
+                ++count;
+            }
+        }
+    }
+    if (bits != 0U) {
+        cell.glyph = static_cast<char32_t>(kGlyphBrailleBase + bits);
+        cell.foreground =
+            Rgb{mean_channel(red_sum, count), mean_channel(green_sum, count), mean_channel(blue_sum, count)};
+    }
+}
+
 }  // namespace
 
 takt::Status render_ramp(const SampleGrid& grid, const std::vector<std::uint8_t>& levels, const Ramp& ramp,
@@ -164,39 +229,15 @@ takt::Status render_blocks(const SampleGrid& grid, const std::vector<std::uint8_
             const std::uint32_t lower_y{upper_y + 1U};
             const Sample& upper{grid.at(x, upper_y)};
             const Sample& lower{grid.at(x, lower_y)};
-            const bool upper_visible{is_visible(upper)};
-            const bool lower_visible{is_visible(lower)};
             Cell& cell{canvas.at(x, y)};
             if (colored) {
-                if (upper_visible && lower_visible) {
-                    cell.glyph = kGlyphUpperHalf;
-                    cell.foreground = upper.color;
-                    cell.background = lower.color;
-                    cell.has_background = true;
-                } else if (upper_visible) {
-                    cell.glyph = kGlyphUpperHalf;
-                    cell.foreground = upper.color;
-                } else if (lower_visible) {
-                    cell.glyph = kGlyphLowerHalf;
-                    cell.foreground = lower.color;
-                }
+                set_colored_block(cell, upper, lower);
             } else {
                 const std::size_t upper_index{(static_cast<std::size_t>(upper_y) * grid.width()) + x};
                 const std::size_t lower_index{(static_cast<std::size_t>(lower_y) * grid.width()) + x};
-                const bool upper_on{upper_visible && (levels[upper_index] == 1U)};
-                const bool lower_on{lower_visible && (levels[lower_index] == 1U)};
-                if (upper_on && lower_on) {
-                    cell.glyph = kGlyphFullBlock;
-                    cell.foreground = Rgb{mean_channel(static_cast<std::uint32_t>(upper.color.r) + lower.color.r, 2U),
-                                          mean_channel(static_cast<std::uint32_t>(upper.color.g) + lower.color.g, 2U),
-                                          mean_channel(static_cast<std::uint32_t>(upper.color.b) + lower.color.b, 2U)};
-                } else if (upper_on) {
-                    cell.glyph = kGlyphUpperHalf;
-                    cell.foreground = upper.color;
-                } else if (lower_on) {
-                    cell.glyph = kGlyphLowerHalf;
-                    cell.foreground = lower.color;
-                }
+                const bool upper_on{is_visible(upper) && (levels[upper_index] == 1U)};
+                const bool lower_on{is_visible(lower) && (levels[lower_index] == 1U)};
+                set_plain_block(cell, upper, upper_on, lower, lower_on);
             }
         }
     }
@@ -216,36 +257,7 @@ takt::Status render_braille(const SampleGrid& grid, const std::vector<std::uint8
     }
     for (std::uint32_t y{0U}; y < canvas.rows(); ++y) {
         for (std::uint32_t x{0U}; x < canvas.columns(); ++x) {
-            std::uint32_t bits{0U};
-            std::uint32_t red_sum{0U};
-            std::uint32_t green_sum{0U};
-            std::uint32_t blue_sum{0U};
-            std::uint32_t count{0U};
-            for (std::uint32_t dy{0U}; dy < 4U; ++dy) {
-                for (std::uint32_t dx{0U}; dx < 2U; ++dx) {
-                    const std::uint32_t sample_x{(2U * x) + dx};
-                    const std::uint32_t sample_y{(4U * y) + dy};
-                    const Sample& sample{grid.at(sample_x, sample_y)};
-                    if (!is_visible(sample)) {
-                        continue;
-                    }
-                    const std::size_t index{(static_cast<std::size_t>(sample_y) * grid.width()) + sample_x};
-                    if (levels[index] != 1U) {
-                        continue;
-                    }
-                    bits |= braille_dot_bit(dx, dy);
-                    red_sum += static_cast<std::uint32_t>(sample.color.r);
-                    green_sum += static_cast<std::uint32_t>(sample.color.g);
-                    blue_sum += static_cast<std::uint32_t>(sample.color.b);
-                    ++count;
-                }
-            }
-            if (bits != 0U) {
-                Cell& cell{canvas.at(x, y)};
-                cell.glyph = static_cast<char32_t>(kGlyphBrailleBase + bits);
-                cell.foreground = Rgb{mean_channel(red_sum, count), mean_channel(green_sum, count),
-                                      mean_channel(blue_sum, count)};
-            }
+            set_braille(canvas.at(x, y), grid, levels, 2U * x, 4U * y);
         }
     }
     return takt::Status::kOk;

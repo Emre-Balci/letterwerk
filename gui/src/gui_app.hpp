@@ -74,14 +74,14 @@ private:
     // The source.
     Source source_{Source::kPicture};
     std::array<char, kPathSize> picture_path_{};
-    std::vector<AnimationFrame> frames_{};
+    std::vector<AnimationFrame> frames_;
     std::size_t frame_index_{0U};
     double frame_started_{0.0};  ///< ImGui::GetTime() when the shown frame appeared
     bool playing_{true};
     std::array<char, kTextSize> banner_text_{};
     BannerFont banner_font_{BannerFont::kBuiltIn};
     std::array<char, kPathSize> font_path_{};
-    FigletFont figlet_{};
+    FigletFont figlet_;
 
     // The options of convert(), as the widgets hold them.
     int columns_{100};
@@ -98,16 +98,16 @@ private:
     bool color_{true};
 
     // The art and its preview.
-    Canvas canvas_{};
-    Image raster_{};
-    Texture texture_{};
+    Canvas canvas_;
+    Image raster_;
+    Texture texture_;
     float zoom_{1.0F};
     bool dirty_{true};
 
     // Saving.
     std::array<char, kPathSize> save_path_{};
     int png_scale_{2};
-    std::string message_{};
+    std::string message_;
     bool message_is_error_{false};
 };
 

@@ -197,6 +197,44 @@ void append_style(std::string& out, const Style& style, const ColorMode mode) no
     return same;
 }
 
+/// @return the end of the run of cells that starts at @p column and shares its HTML style: at most @p end.
+[[nodiscard]] std::uint32_t html_run_end(const Canvas& canvas, const std::uint32_t row, const std::uint32_t column,
+                                         const std::uint32_t end) noexcept {
+    const Cell& first{canvas.at(column, row)};
+    std::uint32_t run_end{column + 1U};
+    while (run_end < end) {
+        const Cell& next{canvas.at(run_end, row)};
+        if (is_blank(next) || !same_html_style(first, next)) {
+            break;
+        }
+        ++run_end;
+    }
+    return run_end;
+}
+
+void append_hex_color(std::string& out, const Rgb color) noexcept {
+    append_hex_byte(out, color.r);
+    append_hex_byte(out, color.g);
+    append_hex_byte(out, color.b);
+}
+
+/// Appends the cells from @p column up to @p run_end as one span with the style of the first.
+void append_html_span(const Canvas& canvas, const std::uint32_t row, const std::uint32_t column,
+                      const std::uint32_t run_end, std::string& out) noexcept {
+    const Cell& cell{canvas.at(column, row)};
+    out.append("<span style=\"color:#");
+    append_hex_color(out, cell.foreground);
+    if (cell.has_background) {
+        out.append(";background-color:#");
+        append_hex_color(out, cell.background);
+    }
+    out.append("\">");
+    for (std::uint32_t index{column}; index < run_end; ++index) {
+        append_html_glyph(canvas.at(index, row).glyph, out);
+    }
+    out.append("</span>");
+}
+
 }  // namespace
 
 Rgb ansi256_color(const std::uint8_t index) noexcept {
@@ -309,29 +347,8 @@ void write_html(const Canvas& canvas, const bool color, std::string& out) noexce
                 append_html_glyph(cell.glyph, out);
                 ++column;
             } else {
-                std::uint32_t run_end{column + 1U};
-                while (run_end < end) {
-                    const Cell& next{canvas.at(run_end, row)};
-                    if (is_blank(next) || !same_html_style(cell, next)) {
-                        break;
-                    }
-                    ++run_end;
-                }
-                out.append("<span style=\"color:#");
-                append_hex_byte(out, cell.foreground.r);
-                append_hex_byte(out, cell.foreground.g);
-                append_hex_byte(out, cell.foreground.b);
-                if (cell.has_background) {
-                    out.append(";background-color:#");
-                    append_hex_byte(out, cell.background.r);
-                    append_hex_byte(out, cell.background.g);
-                    append_hex_byte(out, cell.background.b);
-                }
-                out.append("\">");
-                for (std::uint32_t index{column}; index < run_end; ++index) {
-                    append_html_glyph(canvas.at(index, row).glyph, out);
-                }
-                out.append("</span>");
+                const std::uint32_t run_end{html_run_end(canvas, row, column, end)};
+                append_html_span(canvas, row, column, run_end, out);
                 column = run_end;
             }
         }

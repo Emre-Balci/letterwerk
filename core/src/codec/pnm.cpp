@@ -189,26 +189,31 @@ void skip_separators(Cursor& cursor) noexcept {
     return true;
 }
 
+/// P1: single '0' and '1' samples, which whitespace and comments may separate; 1 is black and 0 is white.
+[[nodiscard]] bool decode_text_bitmap(Cursor& cursor, Image& image) noexcept {
+    for (std::uint32_t y{0U}; y < image.height(); ++y) {
+        for (std::uint32_t x{0U}; x < image.width(); ++x) {
+            skip_separators(cursor);
+            if (cursor.at_end()) {
+                return false;
+            }
+            const std::uint8_t sample{cursor.current()};
+            if ((sample != kDigitZero) && (sample != kDigitOne)) {
+                return false;
+            }
+            const std::uint8_t value{(sample == kDigitOne) ? kBlack : kWhite};
+            image.set_pixel(x, y, Rgba{value, value, value, kOpaque});
+            cursor.advance();
+        }
+    }
+    return true;
+}
+
 /// P1, P2 and P3: numbers (or single '0'/'1' samples in P1) separated by whitespace and comments.
 [[nodiscard]] bool decode_text(Cursor& cursor, Image& image, const std::uint32_t kind,
                                const std::uint64_t maxval) noexcept {
     if (kind == 1U) {
-        for (std::uint32_t y{0U}; y < image.height(); ++y) {
-            for (std::uint32_t x{0U}; x < image.width(); ++x) {
-                skip_separators(cursor);
-                if (cursor.at_end()) {
-                    return false;
-                }
-                const std::uint8_t sample{cursor.current()};
-                if ((sample != kDigitZero) && (sample != kDigitOne)) {
-                    return false;
-                }
-                const std::uint8_t value{(sample == kDigitOne) ? kBlack : kWhite};
-                image.set_pixel(x, y, Rgba{value, value, value, kOpaque});
-                cursor.advance();
-            }
-        }
-        return true;
+        return decode_text_bitmap(cursor, image);
     }
     const std::size_t channels{(kind == 3U) ? 3U : 1U};
     for (std::uint32_t y{0U}; y < image.height(); ++y) {

@@ -355,7 +355,7 @@ TEST_CASE(figlet_render_rejects) {
 
 TEST_CASE(figlet_load_file) {
     const std::string font_text{required_font(kTestHeight, kHardblank)};
-    test::TempDirectory directory{};
+    const test::TempDirectory directory{};
     REQUIRE(directory.valid());
     const std::string path{directory.entry("font.flf")};
     const std::vector<std::uint8_t> bytes{bytes_of(font_text)};

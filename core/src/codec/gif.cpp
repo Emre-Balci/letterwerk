@@ -71,6 +71,21 @@ constexpr std::int32_t kMaxStbBytes{2147483647};
     return takt::Status::kInvalidArgument;
 }
 
+/// Skips what follows an image descriptor whose last byte is @p packed: the local colour table, the LZW minimum
+/// code size and the data sub-blocks.
+[[nodiscard]] takt::Status skip_image_data(const takt::Span<const std::uint8_t> data, const std::uint8_t packed,
+                                           std::size_t& offset) noexcept {
+    const takt::Status table_status{skip_color_table(data, packed, offset)};
+    if (!takt::is_ok(table_status)) {
+        return table_status;
+    }
+    if (offset >= data.size()) {
+        return takt::Status::kInvalidArgument;  // the LZW minimum code size
+    }
+    ++offset;
+    return skip_sub_blocks(data, offset);
+}
+
 }  // namespace
 
 takt::Status count_gif_frames(const takt::Span<const std::uint8_t> data, GifLayout& layout) noexcept {
@@ -117,15 +132,7 @@ takt::Status count_gif_frames(const takt::Span<const std::uint8_t> data, GifLayo
                 if (frames > kMaxAnimationFrames) {
                     return takt::Status::kResourceLimit;
                 }
-                const takt::Status table_status_image{skip_color_table(data, packed, offset)};
-                if (!takt::is_ok(table_status_image)) {
-                    return table_status_image;
-                }
-                if (offset >= data.size()) {
-                    return takt::Status::kInvalidArgument;  // the LZW minimum code size
-                }
-                ++offset;
-                const takt::Status status{skip_sub_blocks(data, offset)};
+                const takt::Status status{skip_image_data(data, packed, offset)};
                 if (!takt::is_ok(status)) {
                     return status;
                 }

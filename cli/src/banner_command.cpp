@@ -31,13 +31,13 @@ constexpr std::uint32_t kMaxSpacing{8U};
 struct BannerCommandOptions final {
     BannerOptions banner{};
     bool has_font{false};
-    takt::StaticString<kMaxPathBytes> font{};
+    takt::StaticString<kMaxPathBytes> font;
     bool html{false};
     bool png{false};
     std::uint32_t scale{1U};
     bool trim{true};
     bool has_output{false};
-    takt::StaticString<kMaxPathBytes> output{};
+    takt::StaticString<kMaxPathBytes> output;
 };
 
 [[nodiscard]] constexpr bool is_flag_option(const std::string_view name) noexcept {

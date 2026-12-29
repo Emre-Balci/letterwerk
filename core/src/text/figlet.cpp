@@ -1,6 +1,7 @@
 // The FIGlet font loader and full-width banners, as letter/text/figlet.hpp specifies.
 #include "letter/text/figlet.hpp"
 
+#include <algorithm>
 #include <array>
 #include <cstddef>
 #include <cstdint>
@@ -37,7 +38,7 @@ public:
     explicit LineReader(const std::string_view text) noexcept : text_{text} {}
 
     [[nodiscard]] bool next(std::string_view& line) noexcept {
-        bool has_line{offset_ < text_.size()};
+        const bool has_line{offset_ < text_.size()};
         if (has_line) {
             const std::size_t newline{text_.find('\n', offset_)};
             const std::size_t start{offset_};
@@ -257,9 +258,7 @@ struct Layout final {
             std::u32string row{};
             status = read_row(line, header.hardblank, row);
             if (takt::is_ok(status)) {
-                if (row.size() > longest_row) {
-                    longest_row = row.size();
-                }
+                longest_row = std::max(longest_row, row.size());
                 glyph.rows.push_back(std::move(row));
             }
         }
@@ -395,9 +394,7 @@ struct Layout final {
             if (offset < text.size()) {
                 ++lines;
             }
-            if (line_width > widest_line) {
-                widest_line = line_width;
-            }
+            widest_line = std::max(widest_line, line_width);
             line_width = 0U;
         } else if (is_control(code_point.value())) {
             status = takt::Status::kInvalidArgument;
@@ -412,10 +409,7 @@ struct Layout final {
         }
     }
     if (takt::is_ok(status)) {
-        if (line_width > widest_line) {
-            widest_line = line_width;
-        }
-        layout.width = widest_line;
+        layout.width = std::max(widest_line, line_width);
         layout.lines = lines;
     }
     return status;
