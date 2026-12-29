@@ -1,0 +1,12 @@
+build/
+out/
+.cache/
+compile_commands.json
+*.swp
+.vs/
+.vscode/
+CMakeUserPresets.json
+
+# Your own pictures and the art made from them: keep them under local/. Pictures are only committed when they
+# were made for this project (see AGENTS.md, "Rules").
+local/

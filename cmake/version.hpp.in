@@ -1,0 +1,13 @@
+/// @file version.hpp
+/// @brief The version of letterwerk, generated from the project() version in the top-level CMakeLists.txt.
+
+#ifndef LETTER_VERSION_HPP
+#define LETTER_VERSION_HPP
+
+// Deviation (MISRA C++:2023 Rule 19.0.2): the version must be usable in #if.
+#define LETTER_VERSION_MAJOR @PROJECT_VERSION_MAJOR@
+#define LETTER_VERSION_MINOR @PROJECT_VERSION_MINOR@
+#define LETTER_VERSION_PATCH @PROJECT_VERSION_PATCH@
+#define LETTER_VERSION_STRING "@PROJECT_VERSION@"
+
+#endif  // LETTER_VERSION_HPP

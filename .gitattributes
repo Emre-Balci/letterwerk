@@ -1,0 +1,15 @@
+# Sources are edited on Windows and built on Windows and in WSL: keep LF everywhere.
+* text=auto eol=lf
+*.bat text eol=crlf
+*.cmd text eol=crlf
+# Pictures, including the text variants of Netpbm (P1-P3), are compared byte for byte by the tests.
+*.bmp binary
+*.gif binary
+*.ico binary
+*.jpeg binary
+*.jpg binary
+*.pbm binary
+*.pgm binary
+*.png binary
+*.pnm binary
+*.ppm binary

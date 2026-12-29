@@ -1,0 +1,12 @@
+[submodule "external/taktwerk"]
+	path = external/taktwerk
+	url = https://github.com/Emre-Balci/taktwerk.git
+[submodule "external/stb"]
+	path = external/stb
+	url = https://github.com/nothings/stb.git
+[submodule "external/imgui"]
+	path = external/imgui
+	url = https://github.com/ocornut/imgui.git
+[submodule "external/glfw"]
+	path = external/glfw
+	url = https://github.com/glfw/glfw.git
