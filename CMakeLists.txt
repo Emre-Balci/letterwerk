@@ -19,12 +19,18 @@ set(LETTER_BUILD_GUI ${LETTER_BUILD_GUI_DEFAULT} CACHE STRING
     "Build the GUI (letterwerk-gui): ON, OFF or AUTO (where its system headers exist)")
 set_property(CACHE LETTER_BUILD_GUI PROPERTY STRINGS ON OFF AUTO)
 
-set(CMAKE_CXX_STANDARD 17)
-set(CMAKE_CXX_STANDARD_REQUIRED ON)
-set(CMAKE_CXX_EXTENSIONS OFF)
+# The merge gate in the submodule hemmwerk builds everything with its own frozen flags. It turns this on itself
+# (gate/gate.toml); no other build needs the submodule.
+option(LETTER_HEMMWERK "Build with the frozen flags of the merge gate, for its checks" OFF)
+
+if(NOT LETTER_HEMMWERK)  # the frozen flags contain -std=c++17
+    set(CMAKE_CXX_STANDARD 17)
+    set(CMAKE_CXX_STANDARD_REQUIRED ON)
+    set(CMAKE_CXX_EXTENSIONS OFF)
+endif()
 set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 
-if(NOT CMAKE_BUILD_TYPE AND NOT CMAKE_CONFIGURATION_TYPES)
+if(NOT LETTER_HEMMWERK AND NOT CMAKE_BUILD_TYPE AND NOT CMAKE_CONFIGURATION_TYPES)
     set(CMAKE_BUILD_TYPE RelWithDebInfo CACHE STRING "Build type" FORCE)
 endif()
 
@@ -32,6 +38,13 @@ if(MSVC)
     # CMake's default flags turn on exceptions and RTTI (/EHsc /GR). takt::options turns both off for
     # letterwerk's targets; removing the defaults here spares cl's warning D9025 about overriding them.
     string(REGEX REPLACE "(^| )/(EHsc|GR)( |$)" " " CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS}")
+endif()
+
+# The options that every target of letterwerk links: taktwerk's compiler policy, or the flags of the merge gate.
+set(LETTER_OPTIONS takt::options)
+set(LETTER_TEST_OPTIONS takt::options)
+if(LETTER_HEMMWERK)
+    include(cmake/LetterHemmwerk.cmake)
 endif()
 
 # --- taktwerk: the foundation library (git submodule) -------------------------------------------------
@@ -51,7 +64,11 @@ else()
     set(TAKT_BUILD_EXAMPLES OFF)
     set(TAKT_INSTALL OFF)
     set(TAKT_BUILD_NET OFF)
-    add_subdirectory(external/taktwerk)
+    if(LETTER_HEMMWERK)
+        letter_add_taktwerk_for_gate()
+    else()
+        add_subdirectory(external/taktwerk)
+    endif()
 endif()
 # Where that taktwerk is: the tests use its harness.
 get_target_property(LETTER_TAKT_DIR takt::base SOURCE_DIR)
@@ -100,4 +117,12 @@ endif()
 if(letter_gui_possible)
     add_subdirectory(gui)
     letter_enable_clang_tidy(letterwerk-gui)
+endif()
+
+if(LETTER_HEMMWERK AND PROJECT_IS_TOP_LEVEL)
+    # What the gate checks as code that ships. The GUI is not part of it: see gate/gate.toml.
+    add_custom_target(product DEPENDS letter-core letter-cli)
+    if(RT_BUILD_FUZZERS)
+        add_subdirectory(fuzz)
+    endif()
 endif()

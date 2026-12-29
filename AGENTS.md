@@ -28,6 +28,9 @@ its rules are in `external/taktwerk/AGENTS.md`.
 - `external/stb` — git submodule, stb_image (third-party, public domain or MIT) at a fixed commit, for PNG, JPEG
   and GIF. Never edit it; it is built in its own target with its warnings off (`cmake/LetterThirdParty.cmake`)
   and used only through `core/src/codec/stb.cpp`.
+- `hemmwerk` — git submodule, the merge gate; never edit it here. `gate/` has its settings for this project, `fuzz/` one
+  fuzz target per parser: a new parser gets one, and an entry in `gate/gate.toml`. `LETTER_HEMMWERK`, off by default,
+  builds with the frozen flags of the gate; only the gate turns it on.
 - `local/` (ignored by git) — your own pictures and the art made from them.
 
 ## Rules
@@ -69,6 +72,9 @@ cmake --preset gcc-debug && cmake --build --preset gcc-debug && ctest --preset g
 - Before finishing a change to the core: `gcc-debug`, `gcc-release`, `clang-release`, `asan`, `tidy`,
   `gcc-release-32`, `msvc-debug` and `msvc-release` (and `tsan` once code uses threads). All warning-free, all tests
   passing.
+- The merge gate must pass too: `python3 hemmwerk/checks/run.py` on Ubuntu 26.04 (docs/GUIDE.md, "The merge gate"). A
+  result that is ignored on purpose needs a comment with the reason. To update hemmwerk, change the submodule and the
+  commit in the three workflows that call it together.
 - 32-bit x86 Linux (`gcc-debug-32`, `gcc-release-32`, without the GUI) needs `g++-multilib` and glibc 2.34 or later.
   There `std::size_t` is 32 bits wide: widen a `std::uint32_t` to it by initialisation, not a cast (`-Wuseless-cast`),
   and narrow a size to `std::uint32_t` with `takt::saturating_narrow`.

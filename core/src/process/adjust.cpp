@@ -51,12 +51,16 @@ void apply_stretch(const SampleGrid& grid, std::vector<double>& luminances) noex
     if (visible.empty()) {
         return;
     }
-    std::sort(visible.begin(), visible.end());
     const std::size_t last{visible.size() - 1U};
     const std::size_t low_index{last / 100U};
     const std::size_t high_index{last - low_index};
-    const double low{visible[low_index]};
-    const double high{visible[high_index]};
+    // Only these two values of the sorted order are needed: std::sort would order the rest too, and is recursive.
+    const auto low_position = visible.begin() + static_cast<std::ptrdiff_t>(low_index);
+    std::nth_element(visible.begin(), low_position, visible.end());
+    const double low{*low_position};
+    const auto high_position = visible.begin() + static_cast<std::ptrdiff_t>(high_index);
+    std::nth_element(low_position, high_position, visible.end());
+    const double high{*high_position};
     const double range{high - low};
     if (range < kMinimumStretchRange) {
         return;

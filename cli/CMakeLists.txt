@@ -7,7 +7,7 @@ add_executable(letter-cli
     src/main.cpp)
 set_target_properties(letter-cli PROPERTIES OUTPUT_NAME letterwerk)
 target_include_directories(letter-cli PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src)
-target_link_libraries(letter-cli PRIVATE letter::core takt::takt takt::options)
+target_link_libraries(letter-cli PRIVATE letter::core takt::takt ${LETTER_OPTIONS})
 if(WIN32)
     # CommandLineToArgvW, for the UTF-8 arguments (src/main.cpp).
     target_link_libraries(letter-cli PRIVATE shell32)
