@@ -1,0 +1,40 @@
+# Settings of letterwerk for the merge gate. What is not here comes from hemmwerk/defaults/gate.toml, which also explains
+# every setting.
+
+[code]
+product = ["core/include", "core/src", "core/third_party", "cli/src"]   # not gui: it needs GLFW, Dear ImGui and OpenGL
+exempt = ["core/third_party", "external", "build/include", "build/external"]   # stb_image, taktwerk, version.hpp
+
+[planted]
+source = "core/src/render/quantize.cpp"
+
+[builds.variables]
+LETTER_HEMMWERK = "ON"
+LETTER_BUILD_GUI = "OFF"
+
+# The parsers of files that anybody may have made. PNG and JPEG are not here: stb_image, which is foreign code, reads them.
+[[fuzz.target]]
+name = "pnm"
+files = ["core/src/codec/pnm.cpp", "core/include/letter/codec/pnm.hpp", "fuzz/fuzz_pnm.cpp"]
+seeds = ["cli/tests/data"]
+
+[[fuzz.target]]
+name = "bmp"
+files = ["core/src/codec/bmp.cpp", "core/include/letter/codec/bmp.hpp", "fuzz/fuzz_bmp.cpp"]
+
+[[fuzz.target]]
+name = "gif_layout"
+files = ["core/src/codec/gif.cpp", "core/include/letter/codec/gif.hpp", "fuzz/fuzz_gif_layout.cpp"]
+seeds = ["cli/tests/data"]
+
+[[fuzz.target]]
+name = "figlet"
+files = ["core/src/text/figlet.cpp", "core/include/letter/text/figlet.hpp", "fuzz/fuzz_figlet.cpp"]
+seeds = ["cli/tests/data"]
+
+[off]
+realtime = "a converter of pictures and text has no real-time thread, and it allocates for its data on purpose"
+stack = "the program starts no threads"
+config = "the program reads no configuration files"
+mutation = "the tests are one program, not one for each source file"
+simulation = "there is nothing to simulate"

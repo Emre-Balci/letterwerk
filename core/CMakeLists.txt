@@ -32,7 +32,7 @@ target_include_directories(letter-core
 target_compile_features(letter-core PUBLIC cxx_std_17)
 target_link_libraries(letter-core
     PUBLIC takt::base
-    PRIVATE takt::options letter-stb letter-stb-write)
+    PRIVATE ${LETTER_OPTIONS} letter-stb letter-stb-write)
 
 if(LETTER_BUILD_TESTS)
     add_subdirectory(tests)

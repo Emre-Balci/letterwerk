@@ -49,7 +49,7 @@ add_executable(letterwerk-gui
     src/main.cpp
     src/texture.cpp)
 target_include_directories(letterwerk-gui PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src)
-target_link_libraries(letterwerk-gui PRIVATE letter::core letter-imgui takt::options)
+target_link_libraries(letterwerk-gui PRIVATE letter::core letter-imgui ${LETTER_OPTIONS})
 if(WIN32)
     # A window program without a console, that still starts at main().
     set_target_properties(letterwerk-gui PROPERTIES WIN32_EXECUTABLE ON)

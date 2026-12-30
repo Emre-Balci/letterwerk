@@ -1,0 +1,33 @@
+# Violations of letterwerk. The shared ones are in hemmwerk/defaults/violations.toml, which also explains the format.
+
+[[violation]]
+check = "tests"
+arguments = ["gate-gcc-release"]
+what = "test that fails"
+append = "core/tests/render/test_ramp.cpp"
+code = '''
+#include <string_view>
+TEST_CASE(planted) {
+    const std::string_view planted_text{"not empty"};
+    CHECK(planted_text.empty());
+}
+'''
+expect = 'letter_core_tests\.render fails in the gate-gcc-release build'
+
+[[violation]]
+check = "fuzz"
+arguments = ["--seconds", "30"]
+commit = true
+what = "missing length check in the GIF parser"
+replace = "core/src/codec/gif.cpp"
+find = '''        if (!data.in_bounds(offset, count)) {
+            return takt::Status::kInvalidArgument;
+        }
+        offset += count;
+    }'''
+code = '''        offset += count;
+        if (data.data()[offset] == 0U) {
+            return takt::Status::kOk;
+        }
+    }'''
+expect = 'fuzz/fuzz_gif_layout\.cpp: .*; repeat it with fuzz_gif_layout'

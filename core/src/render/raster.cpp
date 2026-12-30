@@ -52,7 +52,7 @@ namespace {
     } else if (glyph == U'\u2592') {  // '▒'
         on = (((x + y) % 2U) == 0U);
     } else if (glyph == U'\u2593') {  // '▓'
-        on = !(((x % 2U) == 1U) && ((y % 2U) == 1U));
+        on = ((x % 2U) == 0U) || ((y % 2U) == 0U);
     } else if ((glyph >= U'\u2800') && (glyph <= U'\u28FF')) {  // braille
         on = braille_pixel_is_on(static_cast<std::uint32_t>(glyph) - 0x2800U, x, y);
     } else {

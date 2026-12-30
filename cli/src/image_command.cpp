@@ -22,8 +22,8 @@
 #include "letter/render/canvas.hpp"
 #include "letter/render/ramp.hpp"
 #include "letter/render/raster.hpp"
+#include "path.hpp"
 #include "takt/containers/span.hpp"
-#include "takt/containers/static_string.hpp"
 #include "takt/core/status.hpp"
 #include "takt/file/whole_file.hpp"
 #include "takt/numeric/number_text.hpp"
@@ -33,9 +33,6 @@
 namespace letter::cli {
 
 namespace {
-
-/// Room for a file name, enough for the limit of takt::write_file().
-constexpr std::size_t kMaxPathBytes{4096U};
 
 /// The largest number of times --animate shows the frames; 0 repeats them until Ctrl+C.
 constexpr std::uint32_t kMaxAnimationLoops{1000U};
@@ -50,7 +47,7 @@ struct ImageOptions final {
     bool animate{false};
     std::uint32_t loops{1U};
     bool has_output{false};
-    takt::StaticString<kMaxPathBytes> output;
+    std::string output;
 };
 
 [[nodiscard]] constexpr bool is_flag_option(const std::string_view name) noexcept {
@@ -317,7 +314,7 @@ template <typename E, std::size_t N>
             (options.text.color != ColorMode::kNone) && !arguments.has_flag("mono");
         const takt::Result<std::string_view> output{arguments.option("output")};
         options.has_output = output.has_value();
-        if (options.has_output && (output.value().empty() || !options.output.assign(output.value()))) {
+        if (options.has_output && (output.value().empty() || !assign_path(options.output, output.value()))) {
             write_value_error("output", out);
             status = takt::Status::kInvalidArgument;
         }
@@ -397,13 +394,13 @@ void write_file_error(const std::string_view action, const std::string_view path
 /// Shows every frame of an animation in the terminal: clear the screen once, then for each frame put the cursor at
 /// the top left, write the art and wait for the frame's playback delay. The frames' art is made one frame at a
 /// time, so a long animation does not keep all of it in memory.
-[[nodiscard]] takt::Status show_animation(const takt::StaticString<kMaxPathBytes>& path,
+[[nodiscard]] takt::Status show_animation(const std::string& path,
                                             const ImageOptions& options,
                                             const takt::CommandOutput& out) noexcept {
     std::vector<AnimationFrame> frames{};
     takt::Status status{load_animation(path.c_str(), frames)};
     if (!takt::is_ok(status)) {
-        write_file_error("cannot read", path.view(), status, out);
+        write_file_error("cannot read", path, status, out);
         return status;
     }
     out.write(std::string_view{"\x1b[2J"});
@@ -424,6 +421,7 @@ void write_file_error(const std::string_view action, const std::string_view path
             write_text(canvas, options.text, text);
             out.write(text);
             std::fflush(stdout);
+            // Ignored: if the clock cannot sleep, the next frame only comes too early.
             static_cast<void>(takt::sleep_for(std::chrono::milliseconds{playback_delay_ms(frame.delay_ms)}));
         }
     }
@@ -442,8 +440,8 @@ void write_file_error(const std::string_view action, const std::string_view path
     if (!takt::is_ok(status)) {
         return status;
     }
-    takt::StaticString<kMaxPathBytes> path{};
-    if (!path.assign(file.value())) {
+    std::string path{};
+    if (!assign_path(path, file.value())) {
         out.line(std::string_view{"error: the picture file name is too long"});
         return takt::Status::kInvalidArgument;
     }
@@ -473,7 +471,7 @@ void write_file_error(const std::string_view action, const std::string_view path
             status = save_png(options.output.c_str(), raster_image);
         }
         if (!takt::is_ok(status)) {
-            write_file_error("cannot write", options.output.view(), status, out);
+            write_file_error("cannot write", options.output, status, out);
             return status;
         }
         return takt::Status::kOk;
@@ -489,7 +487,7 @@ void write_file_error(const std::string_view action, const std::string_view path
             reinterpret_cast<const std::uint8_t*>(text.data()), text.size()};
         status = takt::write_file(options.output.c_str(), bytes, 0x1A4U);
         if (!takt::is_ok(status)) {
-            write_file_error("cannot write", options.output.view(), status, out);
+            write_file_error("cannot write", options.output, status, out);
             return status;
         }
     } else {

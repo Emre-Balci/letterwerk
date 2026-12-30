@@ -33,6 +33,7 @@
 namespace {
 
 void write_stdout(const std::string_view text) noexcept {
+    // Ignored: when the output is gone, there is nowhere left to report it.
     static_cast<void>(std::fwrite(text.data(), 1U, text.size(), stdout));
 }
 
@@ -49,7 +50,7 @@ public:
             for (int index{0}; ok && (index < count); ++index) {
                 ok = append(wide[index]);
             }
-            static_cast<void>(::LocalFree(static_cast<HLOCAL>(wide)));
+            static_cast<void>(::LocalFree(static_cast<HLOCAL>(wide)));  // it can only fail for a bad handle
             if (ok) {
                 for (const std::string& argument : storage_) {
                     pointers_.push_back(argument.c_str());
@@ -92,10 +93,11 @@ private:
 
 /// UTF-8 output and ANSI escapes on a console; nothing changes when stdout is a file or a pipe.
 void prepare_console() noexcept {
-    static_cast<void>(::SetConsoleOutputCP(CP_UTF8));
+    static_cast<void>(::SetConsoleOutputCP(CP_UTF8));  // without it, only the glyphs look wrong
     const HANDLE out{::GetStdHandle(STD_OUTPUT_HANDLE)};
     DWORD mode{0U};
     if ((out != INVALID_HANDLE_VALUE) && (::GetConsoleMode(out, &mode) != 0)) {
+        // Ignored: Windows before 10 cannot, and shows the escapes as text.
         static_cast<void>(::SetConsoleMode(out, mode | ENABLE_VIRTUAL_TERMINAL_PROCESSING));
     }
 }

@@ -13,8 +13,8 @@
 #include "letter/text/banner.hpp"
 #include "letter/text/figlet.hpp"
 #include "letter/text/utf8.hpp"
+#include "path.hpp"
 #include "takt/containers/span.hpp"
-#include "takt/containers/static_string.hpp"
 #include "takt/core/status.hpp"
 #include "takt/file/whole_file.hpp"
 #include "takt/numeric/number_text.hpp"
@@ -23,21 +23,19 @@ namespace letter::cli {
 
 namespace {
 
-/// Room for a file name, enough for the limit of takt::write_file().
-constexpr std::size_t kMaxPathBytes{4096U};
 constexpr std::uint32_t kMaxSpacing{8U};
 
 /// The parsed command line of "banner": what render_banner(), render_figlet() and a writer need.
 struct BannerCommandOptions final {
     BannerOptions banner{};
     bool has_font{false};
-    takt::StaticString<kMaxPathBytes> font;
+    std::string font;
     bool html{false};
     bool png{false};
     std::uint32_t scale{1U};
     bool trim{true};
     bool has_output{false};
-    takt::StaticString<kMaxPathBytes> output;
+    std::string output;
 };
 
 [[nodiscard]] constexpr bool is_flag_option(const std::string_view name) noexcept {
@@ -171,7 +169,7 @@ void write_value_error(const std::string_view name, const takt::CommandOutput& o
     const takt::Result<std::string_view> font{arguments.option("font")};
     takt::Status status{takt::Status::kOk};
     options.has_font = font.has_value();
-    if (options.has_font && (font.value().empty() || !options.font.assign(font.value()))) {
+    if (options.has_font && (font.value().empty() || !assign_path(options.font, font.value()))) {
         write_value_error("font", out);
         status = takt::Status::kInvalidArgument;
     }
@@ -227,7 +225,7 @@ void write_value_error(const std::string_view name, const takt::CommandOutput& o
         options.trim = !arguments.has_flag("no-trim");
         const takt::Result<std::string_view> output{arguments.option("output")};
         options.has_output = output.has_value();
-        if (options.has_output && (output.value().empty() || !options.output.assign(output.value()))) {
+        if (options.has_output && (output.value().empty() || !assign_path(options.output, output.value()))) {
             write_value_error("output", out);
             status = takt::Status::kInvalidArgument;
         }
@@ -265,7 +263,7 @@ void write_file_error(const std::string_view action, const std::string_view path
         FigletFont font{};
         status = font.load_file(options.font.c_str());
         if (!takt::is_ok(status)) {
-            write_file_error("cannot read the font", options.font.view(), status, out);
+            write_file_error("cannot read the font", options.font, status, out);
             return status;
         }
         status = render_figlet(font, text.value(), canvas);
@@ -287,7 +285,7 @@ void write_file_error(const std::string_view action, const std::string_view path
             status = save_png(options.output.c_str(), image);
         }
         if (!takt::is_ok(status)) {
-            write_file_error("cannot write", options.output.view(), status, out);
+            write_file_error("cannot write", options.output, status, out);
             return status;
         }
         return takt::Status::kOk;
@@ -306,7 +304,7 @@ void write_file_error(const std::string_view action, const std::string_view path
                                                      result.size()};
         status = takt::write_file(options.output.c_str(), bytes, 0x1A4U);
         if (!takt::is_ok(status)) {
-            write_file_error("cannot write", options.output.view(), status, out);
+            write_file_error("cannot write", options.output, status, out);
             return status;
         }
     } else {

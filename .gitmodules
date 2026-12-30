@@ -10,3 +10,6 @@
 [submodule "external/glfw"]
 	path = external/glfw
 	url = https://github.com/glfw/glfw.git
+[submodule "hemmwerk"]
+	path = hemmwerk
+	url = https://github.com/Emre-Balci/hemmwerk.git

@@ -8,7 +8,12 @@ endif()
 
 function(letter_third_party_options target)
     target_compile_features(${target} PRIVATE cxx_std_17)
-    if(MSVC)
+    if(LETTER_HEMMWERK)
+        # The gate wants the frozen code generation for foreign code too, but not its warnings.
+        set(flags ${RT_COMPILE_FLAGS})
+        list(FILTER flags EXCLUDE REGEX "^-W")
+        target_compile_options(${target} PRIVATE ${flags})
+    elseif(MSVC)
         target_compile_options(${target} PRIVATE /W0 /utf-8)
     else()
         target_compile_options(${target} PRIVATE -w)

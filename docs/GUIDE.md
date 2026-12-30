@@ -180,6 +180,7 @@ blocks  5 Unicode shades  " ░▒▓█"
 | `external/taktwerk` | the taktwerk library (submodule): `Status`, spans, files, numbers, the command line |
 | `external/stb`, `external/imgui`, `external/glfw` | third-party submodules: stb_image and stb_image_write, Dear ImGui, GLFW |
 | `scripts/` | `build-wsl.sh` and `build-msvc.bat`: build and test presets from Windows |
+| `hemmwerk`, `gate/`, `fuzz/` | the merge gate (submodule), its settings here, and the fuzz targets |
 
 ## In another project
 Add taktwerk and letterwerk as submodules, taktwerk first:
@@ -191,6 +192,22 @@ target_link_libraries(my_app PRIVATE letter::core)
 letterwerk then uses that taktwerk, and its own `external/taktwerk` may stay empty. It needs only `external/stb`:
 `git -C external/letterwerk submodule update --init external/stb`. `LETTER_BUILD_CLI`, `LETTER_BUILD_TESTS` and
 `LETTER_BUILD_GUI` are off there; the GUI also needs `external/imgui` and `external/glfw`.
+
+If your project uses [hemmwerk](https://github.com/Emre-Balci/hemmwerk) too, include its flags first and set
+`LETTER_HEMMWERK` to `ON`: letterwerk then takes your `product_flags`, and its own `hemmwerk` folder may stay empty. The
+option is off by default. taktwerk, which you add yourself, has its own option for this.
+
+## The merge gate
+Every pull request runs [hemmwerk](https://github.com/Emre-Balci/hemmwerk), a set of strict checks: warnings, clang-tidy,
+narrowing, ignored results, recursion, six test builds (four with sanitizers) and fuzzing of the PNM, BMP, GIF and FIGlet
+parsers. On Ubuntu 26.04 (WSL is fine):
+```bash
+bash hemmwerk/checks/install_tools.sh      # once
+python3 hemmwerk/checks/run.py             # every check of a merge
+python3 hemmwerk/checks/run.py planted     # does every check find its planted faults?
+```
+`gate/gate.toml` has the settings, and the reason for each check that is off. The gate does not cover the GUI, and does not
+fuzz stb_image, which reads PNG, JPEG and the pixels of GIF.
 
 ## Working on it
 [AGENTS.md](../AGENTS.md) has the rules for people and coding agents.

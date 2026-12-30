@@ -72,7 +72,7 @@ void append_text_glyph(const char32_t glyph, std::string& out) noexcept {
     if (!is_scalar_value(glyph) || is_control(glyph)) {
         out.push_back('?');
     } else {
-        static_cast<void>(append_utf8(glyph, out));
+        static_cast<void>(append_utf8(glyph, out));  // it cannot fail: a scalar value, checked above
     }
 }
 
@@ -88,7 +88,7 @@ void append_html_glyph(const char32_t glyph, std::string& out) noexcept {
     } else if (glyph == U'"') {
         out.append("&quot;");
     } else {
-        static_cast<void>(append_utf8(glyph, out));
+        static_cast<void>(append_utf8(glyph, out));  // it cannot fail: a scalar value, checked above
     }
 }
 

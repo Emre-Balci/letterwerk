@@ -29,7 +29,7 @@ add_executable(letter_core_tests
 target_include_directories(letter_core_tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR} ${LETTER_TAKT_DIR}/tests)
 # letter-stb-write: stb_image_write, so that the tests can make PNG and JPEG pictures themselves
 # (cmake/LetterThirdParty.cmake).
-target_link_libraries(letter_core_tests PRIVATE letter::core takt::options letter-stb-write)
+target_link_libraries(letter_core_tests PRIVATE letter::core ${LETTER_TEST_OPTIONS} letter-stb-write)
 
 set(LETTER_CORE_TEST_GROUPS app codec image output process render text)
 foreach(group IN LISTS LETTER_CORE_TEST_GROUPS)
